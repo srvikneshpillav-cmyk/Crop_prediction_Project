@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prediction Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --field-green: #2f6f4e;
+            --leaf-green: #6aa84f;
+            --amber: #bd7a22;
+            --clay: #8a5a44;
+            --ink: #1f2d2a;
+            --muted: #63736f;
+            --panel: rgba(255, 255, 255, 0.96);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+            background:
+                linear-gradient(135deg, rgba(244, 249, 240, 0.95), rgba(220, 238, 235, 0.93)),
+                url("https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1600&q=80");
+            background-size: cover;
+            background-position: center;
+            padding: 28px 16px;
+        }
+
+        @keyframes page-rise {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes panel-reveal {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes ring-fill {
+            from {
+                background:
+                    radial-gradient(circle at center, #fff 0 58%, transparent 59%),
+                    conic-gradient(var(--field-green) 0%, #e5eee8 0);
+            }
+            to {
+                background:
+                    radial-gradient(circle at center, #fff 0 58%, transparent 59%),
+                    conic-gradient(var(--field-green) {{ suitability }}%, #e5eee8 0);
+            }
+        }
+
+        @keyframes bar-fill {
+            from {
+                width: 0;
+            }
+        }
+
+        @keyframes icon-pulse {
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(47, 111, 78, 0.24);
+            }
+            50% {
+                transform: scale(1.04);
+                box-shadow: 0 0 0 10px rgba(47, 111, 78, 0);
+            }
+        }
+
+        .dashboard {
+            width: min(1180px, 100%);
+            display: grid;
+            grid-template-columns: minmax(300px, 0.78fr) minmax(0, 1.22fr);
+            gap: 18px;
+            align-items: start;
+            animation: page-rise 520ms ease-out both;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid rgba(47, 111, 78, 0.18);
+            border-radius: 8px;
+            box-shadow: 0 18px 42px rgba(31, 45, 42, 0.16);
+            padding: 24px;
+            animation: panel-reveal 560ms ease-out both;
+        }
+
+        .panel:nth-child(1) {
+            animation-delay: 80ms;
+        }
+
+        .panel:nth-child(2) {
+            animation-delay: 160ms;
+        }
+
+        .panel:nth-child(3) {
+            animation-delay: 240ms;
+        }
+
+        .panel:nth-child(4) {
+            animation-delay: 320ms;
+        }
+
+        .result-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            margin-bottom: 18px;
+            color: white;
+            background: var(--field-green);
+            font-size: 1.5rem;
+            animation: icon-pulse 2200ms ease-in-out infinite;
+        }
+
+        .crop-name {
+            color: var(--field-green);
+            font-size: clamp(2.2rem, 8vw, 3.4rem);
+            font-weight: 800;
+            line-height: 1;
+            margin: 10px 0;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin: 22px 0;
+        }
+
+        .stat {
+            border: 1px solid #e3ece7;
+            border-radius: 8px;
+            padding: 12px;
+            background: #f8fbf8;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 1.35rem;
+            color: var(--field-green);
+        }
+
+        .suitability-ring {
+            width: 118px;
+            height: 118px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            margin: 18px 0;
+            color: var(--field-green);
+            background:
+                radial-gradient(circle at center, #fff 0 58%, transparent 59%),
+                conic-gradient(var(--field-green) {{ suitability }}%, #e5eee8 0);
+            animation: ring-fill 1100ms ease-out both;
+        }
+
+        .suitability-ring strong {
+            font-size: 1.55rem;
+        }
+
+        .confidence-row,
+        .driver-row {
+            display: grid;
+            grid-template-columns: 116px 1fr 54px;
+            gap: 10px;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .progress {
+            height: 10px;
+            background: #edf2ef;
+        }
+
+        .progress-bar {
+            background: var(--leaf-green);
+            animation: bar-fill 900ms ease-out both;
+        }
+
+        .driver-row .progress-bar {
+            background: var(--clay);
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .insight {
+            border: 1px solid #e1e9e5;
+            border-radius: 8px;
+            padding: 14px;
+            background: #fbfdfb;
+        }
+
+        .status {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-optimal {
+            color: #1e6a42;
+            background: #e7f4ec;
+        }
+
+        .status-low,
+        .status-high {
+            color: #8a551c;
+            background: #fff4df;
+        }
+
+        .guidance-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .guidance-item {
+            border-left: 4px solid var(--field-green);
+            padding: 10px 12px;
+            background: #f8fbf8;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .plan-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .plan-step {
+            display: grid;
+            grid-template-columns: 36px 1fr;
+            gap: 12px;
+            align-items: start;
+            border: 1px solid #e3ece7;
+            border-radius: 8px;
+            padding: 12px;
+            background: #fbfdfb;
+        }
+
+        .plan-step i {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: #8a551c;
+            background: #fff4df;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .btn-primary {
+            background: var(--field-green);
+            border-color: var(--field-green);
+            min-height: 48px;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #275f42;
+            border-color: #275f42;
+        }
+
+        @media (max-width: 920px) {
+            .dashboard,
+            .insight-grid,
+            .guidance-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 1ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="dashboard">
+    <section class="panel">
+        <div class="result-icon">
+            <i class="bi bi-cpu" aria-hidden="true"></i>
+        </div>
+
+        <p class="text-uppercase fw-bold text-secondary mb-1">Smart Recommendation</p>
+        <h1 class="crop-name">{{ crop }}</h1>
+        <p class="muted mb-0">The model selected this crop with {{ confidence }}% confidence.</p>
+
+        <div class="suitability-ring" aria-label="Suitability score {{ suitability }} percent">
+            <strong data-count-up="{{ suitability }}">0%</strong>
+        </div>
+        <p class="muted mb-0">Suitability score based on how many field values sit inside the crop's observed range.</p>
+
+        <div class="stat-grid">
+            <div class="stat">
+                <span class="muted">Model accuracy</span>
+                <strong>{{ accuracy }}%</strong>
+            </div>
+            <div class="stat">
+                <span class="muted">Training samples</span>
+                <strong>{{ sample_count }}</strong>
+            </div>
+            <div class="stat">
+                <span class="muted">Adjustments</span>
+                <strong>{{ correction_plan | length }}</strong>
+            </div>
+        </div>
+
+        <h2 class="h5">Top crop matches</h2>
+        <div aria-label="Top crop confidence scores">
+            {% for crop_name, score in top_crops %}
+                <div class="confidence-row">
+                    <strong>{{ crop_name }}</strong>
+                    <div class="progress" role="progressbar" aria-label="{{ crop_name }} confidence" aria-valuenow="{{ score }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ score }}%"></div>
+                    </div>
+                    <span>{{ score }}%</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="d-grid mt-4">
+            <a href="/" class="btn btn-primary btn-lg">
+                <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Predict Again
+            </a>
+        </div>
+    </section>
+
+    <section class="d-grid gap-3">
+        <div class="panel">
+            <h2 class="h4 mb-3">Field Intelligence</h2>
+            <div class="insight-grid">
+                {% for insight in insights %}
+                    <article class="insight">
+                        <div class="d-flex justify-content-between gap-2 align-items-start">
+                            <h3 class="h6 mb-1">{{ insight.label }}</h3>
+                            <span class="status status-{{ insight.status }}">{{ insight.status }}</span>
+                        </div>
+                        <p class="mb-1">{{ insight.message }}</p>
+                        <p class="muted mb-0">
+                            Your value: {{ insight.value }} | Typical: {{ insight.typical }} | Range:
+                            {{ insight.minimum }}-{{ insight.maximum }}
+                        </p>
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="h4 mb-3">Decision Drivers</h2>
+            {% for driver in drivers %}
+                <div class="driver-row">
+                    <strong>{{ driver.label }}</strong>
+                    <div class="progress" role="progressbar" aria-label="{{ driver.label }} importance" aria-valuenow="{{ driver.importance }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ driver.importance }}%"></div>
+                    </div>
+                    <span>{{ driver.importance }}%</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="panel">
+            <h2 class="h4 mb-3">Optimization Plan</h2>
+            {% if correction_plan %}
+                <div class="plan-list">
+                    {% for step in correction_plan %}
+                        <article class="plan-step">
+                            <i class="bi bi-tools" aria-hidden="true"></i>
+                            <div>
+                                <h3 class="h6 mb-1">{{ step.label }}</h3>
+                                <p class="mb-1">{{ step.action }}</p>
+                                <p class="muted mb-0">Current: {{ step.current }} | Target: {{ step.target }}</p>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="mb-0">All measured field values are within the observed range for {{ crop }}.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel">
+            <h2 class="h4 mb-3">Action Plan</h2>
+            <div class="guidance-list">
+                <div class="guidance-item">
+                    <strong><i class="bi bi-droplet me-1" aria-hidden="true"></i>Water</strong>
+                    <p class="mb-0">{{ guidance.water }}</p>
+                </div>
+                <div class="guidance-item">
+                    <strong><i class="bi bi-layers me-1" aria-hidden="true"></i>Soil</strong>
+                    <p class="mb-0">{{ guidance.soil }}</p>
+                </div>
+                <div class="guidance-item">
+                    <strong><i class="bi bi-eye me-1" aria-hidden="true"></i>Watch</strong>
+                    <p class="mb-0">{{ guidance.watch }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+    const counters = document.querySelectorAll("[data-count-up]");
+
+    counters.forEach((counter) => {
+        const target = Number(counter.dataset.countUp);
+        const duration = 900;
+        const startTime = performance.now();
+
+        function tick(now) {
+            const progress = Math.min((now - startTime) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            counter.textContent = `${(target * eased).toFixed(1)}%`;
+
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                counter.textContent = `${target}%`;
+            }
+        }
+
+        requestAnimationFrame(tick);
+    });
+</script>
+</body>
+</html>
